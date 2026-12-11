@@ -4,6 +4,7 @@ import jwt
 import pytest
 
 from app import security as sec
+from app.config import settings
 
 
 @pytest.fixture(autouse=True)
@@ -47,6 +48,7 @@ def test_unknown_role_and_missing_secret(monkeypatch):
     with pytest.raises(ValueError):
         sec.create_token("x", "root")
     monkeypatch.delenv("CLAIMGUARD_JWT_SECRET")
+    monkeypatch.setattr(settings, "claimguard_jwt_secret", "")  # settings are read before the environment
     with pytest.raises(RuntimeError):
         sec.create_token("x", "analyst")
 
