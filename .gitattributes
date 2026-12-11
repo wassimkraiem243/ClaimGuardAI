@@ -1,0 +1,2 @@
+# Never rewrite line endings inside PDFs: it breaks their byte offsets
+*.pdf binary
