@@ -7,6 +7,8 @@ import { PageHeader } from './PageHeader';
 import { RuleStatusBadge } from './RuleStatusBadge';
 import { HumanReviewPanel } from './HumanReviewPanel';
 import { AuditTrailPanel } from './AuditTrailPanel';
+import { DocumentPanel } from './DocumentPanel';
+import type { Attachment } from '../lib/document-api';
 import {
   fetchPolicy,
   fetchRuleCatalog,
@@ -325,6 +327,21 @@ export function PreSubmissionFlow() {
     }
   }
 
+  function onAttach(attachment: Attachment) {
+    setClaims((all) =>
+      all.map((c, i) => {
+        if (i !== selectedIdx) return c;
+        const old = Array.isArray(c.envelope.attachments) ? c.envelope.attachments : [];
+        // the same file confirmed again replaces its earlier entry
+        const kept = old.filter((a) => a?.attachment_id !== attachment.attachment_id);
+        return { ...c, envelope: { ...c.envelope, attachments: [...kept, attachment] } };
+      }),
+    );
+    setValidation(null); // the claim changed: earlier results no longer apply
+    setRouting(null);
+    setAuditRefresh((n) => n + 1);
+  }
+
   function resetFlow() {
     setClaims([]);
     setSelectedIdx(0);
@@ -615,6 +632,14 @@ export function PreSubmissionFlow() {
                   {envelope ? JSON.stringify(envelope, null, 2) : '-'}
                 </pre>
               </details>
+
+              {envelope && (
+                <DocumentPanel
+                  key={`${selectedIdx}-${String(envelope.claim_id)}`}
+                  envelope={envelope}
+                  onAttach={onAttach}
+                />
+              )}
             </div>
           )}
         </Card>

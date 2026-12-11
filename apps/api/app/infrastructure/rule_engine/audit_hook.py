@@ -42,7 +42,9 @@ def _fingerprint(rules_dir: str) -> dict:
 
 
 def rule_versions(policy_override: Optional[Policy] = None) -> dict:
-    rv = {"ruleset": _fingerprint(str(RULES_DIR)), "engine_version": ENGINE_VERSION}
+    # Read RULES_DIR at call time: the API sets it from settings per request (_apply_audit_env), so the
+    # fingerprint covers the folder the policies were actually loaded from, not the import-time default.
+    rv = {"ruleset": _fingerprint(os.environ.get("RULES_DIR", str(RULES_DIR))), "engine_version": ENGINE_VERSION}
     if policy_override is not None:  # an inline policy changes the outcome: record it
         rv["policy_override_sha256"] = audit.digest(policy_override.model_dump(mode="json"))
     return rv

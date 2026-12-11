@@ -1,0 +1,49 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Length 475 >>
+stream
+BT
+/F1 12 Tf
+18 TL
+0 Tr
+60 770 Td
+(SERVICE NOTE) Tj T*
+(SYNTHETIC TRAINING DOCUMENT - no real patient data) Tj T*
+() Tj T*
+(Provider: EDU-PROV-01) Tj T*
+(Patient ID: PAT-0B91C3D7E2) Tj T*
+(Service code: SVC-DENTAL) Tj T*
+(Date of service: 2026-03-21) Tj T*
+(Document status: FINAL) Tj T*
+() Tj T*
+(The session was completed as scheduled and lasted 40 minutes.) Tj T*
+(A follow-up visit is planned in two weeks.) Tj T*
+(Signed by the treating provider on 2026-03-22.) Tj T*
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 3 0 R >> >> >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000185 00000 n 
+0000000711 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+837
+%%EOF

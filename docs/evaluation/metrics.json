@@ -1,5 +1,236 @@
 [
   {
+    "split": "adversarial",
+    "n_claims": 66,
+    "n_pairs": 990,
+    "missing_pairs": 0,
+    "extra_pairs": 0,
+    "micro": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "false_alarm_rate": 0.0
+    },
+    "macro_f1": 1.0,
+    "status_accuracy": 1.0,
+    "false_abstentions": 0,
+    "missed_abstentions": 0,
+    "claim_exact_match": 66,
+    "latency_ms": {
+      "p50": 0.3111999831162393,
+      "p95": 0.609499984420836,
+      "max": 0.833400001283735
+    },
+    "per_rule": {
+      "R001": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "status_accuracy": 1.0,
+        "false_alarm_rate": 0.0,
+        "evidence_mismatch": 0
+      },
+      "R002": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "status_accuracy": 1.0,
+        "false_alarm_rate": 0.0,
+        "evidence_mismatch": 0
+      },
+      "R003": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "status_accuracy": 1.0,
+        "false_alarm_rate": 0.0,
+        "evidence_mismatch": 0
+      },
+      "R004": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "status_accuracy": 1.0,
+        "false_alarm_rate": 0.0,
+        "evidence_mismatch": 0
+      },
+      "R005": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "status_accuracy": 1.0,
+        "false_alarm_rate": 0.0,
+        "evidence_mismatch": 0
+      },
+      "R006": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "status_accuracy": 1.0,
+        "false_alarm_rate": 0.0,
+        "evidence_mismatch": 0
+      },
+      "R007": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "status_accuracy": 1.0,
+        "false_alarm_rate": 0.0,
+        "evidence_mismatch": 0
+      },
+      "R008": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "status_accuracy": 1.0,
+        "false_alarm_rate": 0.0,
+        "evidence_mismatch": 0
+      },
+      "R009": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "status_accuracy": 1.0,
+        "false_alarm_rate": 0.0,
+        "evidence_mismatch": 0
+      },
+      "R010": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "status_accuracy": 1.0,
+        "false_alarm_rate": 0.0,
+        "evidence_mismatch": 0
+      },
+      "R011": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "status_accuracy": 1.0,
+        "false_alarm_rate": 0.0,
+        "evidence_mismatch": 0
+      },
+      "R012": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "status_accuracy": 1.0,
+        "false_alarm_rate": 0.0,
+        "evidence_mismatch": 0
+      },
+      "R013": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "status_accuracy": 1.0,
+        "false_alarm_rate": 0.0,
+        "evidence_mismatch": 0
+      },
+      "R014": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "status_accuracy": 1.0,
+        "false_alarm_rate": 0.0,
+        "evidence_mismatch": 0
+      },
+      "R015": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "status_accuracy": 1.0,
+        "false_alarm_rate": 0.0,
+        "evidence_mismatch": 0
+      }
+    },
+    "targeted_accuracy_by_tag": {
+      "ambiguity": {
+        "correct": 7,
+        "total": 7
+      },
+      "boundary": {
+        "correct": 115,
+        "total": 115
+      },
+      "independence": {
+        "correct": 3,
+        "total": 3
+      },
+      "security": {
+        "correct": 3,
+        "total": 3
+      }
+    },
+    "disagreements": [],
+    "confusion": [
+      {
+        "expected": "FAIL",
+        "predicted": "FAIL",
+        "count": 42
+      },
+      {
+        "expected": "NOT_APPLICABLE",
+        "predicted": "NOT_APPLICABLE",
+        "count": 138
+      },
+      {
+        "expected": "PASS",
+        "predicted": "PASS",
+        "count": 763
+      },
+      {
+        "expected": "UNABLE_TO_ASSESS",
+        "predicted": "UNABLE_TO_ASSESS",
+        "count": 47
+      }
+    ]
+  },
+  {
     "split": "development",
     "n_claims": 400,
     "n_pairs": 6000,
@@ -17,9 +248,9 @@
     "missed_abstentions": 0,
     "claim_exact_match": 400,
     "latency_ms": {
-      "p50": 0.8247999994637212,
-      "p95": 1.614000000699889,
-      "max": 56.69510000006994
+      "p50": 0.49940001918002963,
+      "p95": 0.9199999913107604,
+      "max": 7.859700010158122
     },
     "per_rule": {
       "R001": {
@@ -188,6 +419,8 @@
         "evidence_mismatch": 0
       }
     },
+    "targeted_accuracy_by_tag": {},
+    "disagreements": [],
     "confusion": [
       {
         "expected": "FAIL",
@@ -229,9 +462,9 @@
     "missed_abstentions": 0,
     "claim_exact_match": 50,
     "latency_ms": {
-      "p50": 0.6993000006332295,
-      "p95": 0.9828999991441378,
-      "max": 1.2904000013804762
+      "p50": 0.3485000052023679,
+      "p95": 0.600200000917539,
+      "max": 1.3156000059098005
     },
     "per_rule": {
       "R001": {
@@ -400,6 +633,8 @@
         "evidence_mismatch": 0
       }
     },
+    "targeted_accuracy_by_tag": {},
+    "disagreements": [],
     "confusion": [
       {
         "expected": "FAIL",

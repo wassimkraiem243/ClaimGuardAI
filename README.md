@@ -81,6 +81,27 @@ Check:
 4. Use **Human-in-the-loop** controls to confirm/dismiss findings; open **Audit trail** for hash-chain verification.
 5. Optional: JWT dashboard at `/findings` for seeded findings + LLM explain (Ollama).
 
+### Editing payer rules
+
+Open **Payer rules** (`/policies`) to change a policy without touching code: preview which findings would change on the development claims, then save. Saves need an **admin** key. Add one to `REVIEWER_KEYS` in `apps/api/.env` (comma-separated `key:actor:role`) and restart the API:
+
+```
+REVIEWER_KEYS=<reviewer-key>:demo.reviewer:reviewer,<admin-key>:demo.admin:admin
+```
+
+Every save or restore creates a new policy version, is written to the audit log, and applies immediately. It updates `data/payer-rules/policies.json`, so restore v1.0.0 content before regenerating the evaluation report: its labels assume the original limits.
+
+### Reading PDF and scanned attachments
+
+On **Validate claim**, step 2 accepts a PDF, PNG or JPEG. Pages without a text layer are read with local OCR (RapidOCR, installed by `requirements.txt`; no file leaves the API server).
+
+- **Suggest, then confirm:** each suggested field shows the page and line it came from. Nothing is added to the claim until a person confirms it, and the audit log records which fields they changed.
+- **No guessing:** conflicting values, ambiguous dates (`03/04/2026`), unclear statuses and text that is hidden on the page give no suggestion. Lines that look like instructions to the software are ignored and shown.
+- **Questions:** passages are found by keyword search plus Ollama embeddings (`nomic-embed-text`) when available. A drafted answer is optional and is shown only if its quote is really in the document; that does not prove the answer is right.
+- **Limits:** 5 MB, 10 pages, typed English documents with labels such as `Patient ID:`. Handwriting is not supported. Tested on synthetic documents only.
+
+Try it with [`data/attachments/samples`](data/attachments/samples/README.md).
+
 ### API-only (curl / Swagger)
 
 | Step | Method | Path |
@@ -94,6 +115,13 @@ Check:
 | HITL decision | `POST` | `/v1/reviews/decisions` (reviewer key) |
 | Rules | `GET` | `/v1/rules` |
 | Policy | `GET` | `/v1/policies/{policy_id}` |
+| Policy what-if | `POST` | `/v1/policies/{policy_id}/impact` |
+| Policy history | `GET` | `/v1/policies/{policy_id}/history` |
+| Edit policy | `PUT` | `/v1/policies/{policy_id}` (admin key) |
+| Restore policy | `POST` | `/v1/policies/{policy_id}/rollback` (admin key) |
+| Read a document | `POST` | `/v1/documents/read` |
+| Ask about a document | `POST` | `/v1/documents/ask` |
+| Confirm as attachment | `POST` | `/v1/documents/confirm` |
 
 Synthetic evaluation data: `data/evaluation/development/` (claims, expected results, CSV, FHIR bundles). Rule catalogue: `data/payer-rules/`.
 

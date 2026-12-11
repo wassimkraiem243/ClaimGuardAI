@@ -42,6 +42,11 @@ SYSTEM_EVENTS = {  # type -> champs obligatoires
     'CORRECTION_CREATED': {'claim_id', 'previous_run_id', 'previous_input_hash', 'new_input_hash'},
     'EVALUATION_COMPLETED': {'split', 'predictions_sha256', 'metrics_sha256'},
     'LOG_REPAIRED': {'quarantined_sha256', 'quarantined_bytes', 'after_sequence'},
+    'POLICY_CHANGED': {'policy_id', 'action', 'from_version', 'to_version', 'actor', 'reason',
+                       'before_sha256', 'after_sha256', 'changes'},
+    'DOCUMENT_READ': {'claim_id', 'document_sha256', 'kind', 'pages', 'ocr_pages', 'field_states'},
+    'DOCUMENT_REJECTED': {'claim_id', 'reason', 'size_bytes'},
+    'DOCUMENT_CONFIRMED': {'claim_id', 'document_sha256', 'attachment_id', 'fields_entered_by_person'},
 }
 CLI_ALLOWED_TYPES = {'INGESTION_ERROR', 'TOOL_ERROR', 'MODEL_CALL', 'RUN_FAILED'}  # --add ne peut pas fabriquer de résultats
 

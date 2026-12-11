@@ -63,7 +63,7 @@ export type ValidationResponse = {
   run: {
     run_id: string;
     input_hash: string;
-    policy_id: string;
+    policy_id: string | null;
     duration_ms: number;
   };
 };

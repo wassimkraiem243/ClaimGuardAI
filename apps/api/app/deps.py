@@ -41,6 +41,13 @@ def require_reviewer(x_api_key: str | None = Header(default=None, alias="x-api-k
     raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Reviewer key required")
 
 
+def require_admin(principal: Principal = Depends(require_reviewer)) -> Principal:
+    """Reviewer key whose role is admin (REVIEWER_KEYS entry `key:actor:admin`). Used for payer-policy edits."""
+    if principal.role != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin role required to change payer policies")
+    return principal
+
+
 def _unauthorized() -> HTTPException:
     return HTTPException(
         status.HTTP_401_UNAUTHORIZED,

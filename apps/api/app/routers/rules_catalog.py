@@ -21,3 +21,9 @@ def get_policy(policy_id: str):
     if policy is None:
         raise HTTPException(status_code=404, detail="no matching policy supplied")
     return policy
+
+
+@router.get("/services")
+def list_services():
+    """Service codes in the fictional catalogue (data/payer-rules/services.json)."""
+    return sorted(rule_validation.get_policy_store().services.codes)

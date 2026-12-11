@@ -31,6 +31,18 @@ const NAV_ITEMS = [
     ),
   },
   {
+    href: '/policies',
+    label: 'Payer rules',
+    icon: (
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <path d="M4 5h12M4 10h12M4 15h12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        <circle cx="7" cy="5" r="1.6" fill="currentColor" />
+        <circle cx="13" cy="10" r="1.6" fill="currentColor" />
+        <circle cx="9" cy="15" r="1.6" fill="currentColor" />
+      </svg>
+    ),
+  },
+  {
     href: '/evaluation',
     label: 'Benchmark metrics',
     icon: (

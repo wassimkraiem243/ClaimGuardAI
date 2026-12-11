@@ -10,9 +10,11 @@ from app.routers import (
     benchmark,
     claims,
     dashboard,
+    documents,
     findings,
     health,
     metrics,
+    policy_admin,
     reviews,
     rules_catalog,
     security_info,
@@ -36,6 +38,8 @@ app.include_router(auth.router)
 # Pack rule engine + HITL (API key — matches Phase 1 web flow)
 app.include_router(validation.router)
 app.include_router(rules_catalog.router)
+app.include_router(policy_admin.router)
+app.include_router(documents.router)
 app.include_router(reviews.router)
 app.include_router(validation_audit.router)
 app.include_router(streaming.router)

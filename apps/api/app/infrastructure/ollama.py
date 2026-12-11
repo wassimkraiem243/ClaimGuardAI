@@ -39,3 +39,16 @@ class OllamaClient:
         if not isinstance(vector, list):
             raise RuntimeError("Ollama embed response missing embedding vector")
         return vector
+
+    async def embed_many(self, texts: list[str]) -> list[list[float]]:
+        """One request for all texts: much faster than one call each."""
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            res = await client.post(
+                f"{self._base}/api/embed",
+                json={"model": self._embed_model, "input": texts},
+            )
+            res.raise_for_status()
+            vectors = res.json().get("embeddings")
+        if not isinstance(vectors, list) or len(vectors) != len(texts):
+            raise RuntimeError("Ollama embed response does not match the request")
+        return vectors
