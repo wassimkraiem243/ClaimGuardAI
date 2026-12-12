@@ -186,3 +186,21 @@ def test_validate_claim_with_null_policy_id_returns_response():
     resp = validate_claim(c, STORE)
     assert resp.run.policy_id is None and resp.run.policy_version is None
     assert len(resp.results) == 15
+
+
+@pytest.mark.parametrize("field", ["patient_id", "service_code", "status"])
+def test_r009_unknown_authorization_detail_is_not_a_known_mismatch(field):
+    """Rulebook R009: 'missing comparison input leaves UNABLE_TO_ASSESS'."""
+    from pathlib import Path
+    from app.infrastructure.rule_engine.core.engine import evaluate_claim
+    from app.services.rule_validation import get_policy_store
+    dev = Path(__file__).resolve().parents[3] / "data" / "evaluation" / "development" / "claims.jsonl"
+
+    def r009(claim):
+        return next(r for r in evaluate_claim(claim, get_policy_store()) if r.rule_id == "R009").status
+
+    claims = (json.loads(line) for line in dev.read_text(encoding="utf-8").splitlines())
+    claim = next(c for c in claims if c["authorizations"] and r009(c) == "PASS")
+    for auth in claim["authorizations"]:
+        auth[field] = None
+    assert r009(claim) == "UNABLE_TO_ASSESS"
