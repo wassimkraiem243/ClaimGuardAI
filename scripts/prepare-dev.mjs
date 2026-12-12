@@ -1,5 +1,5 @@
 import { execSync } from 'child_process';
-import { existsSync } from 'fs';
+import { copyFileSync, existsSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -53,7 +53,17 @@ function ensureSharedTypesBuilt() {
   });
 }
 
+function ensureWebEnv() {
+  const envLocal = join(root, 'apps/web/.env.local');
+  const envExample = join(root, 'apps/web/.env.example');
+  if (existsSync(envLocal) || !existsSync(envExample)) return;
+
+  copyFileSync(envExample, envLocal);
+  console.log('Created apps/web/.env.local from .env.example (local API settings).');
+}
+
 ensureSharedTypesBuilt();
+ensureWebEnv();
 
 for (const port of ports) {
   killPort(port);

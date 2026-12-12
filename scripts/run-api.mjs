@@ -42,7 +42,19 @@ else {
 
 const child = spawn(
   python,
-  ['-m', 'uvicorn', 'app.main:app', '--reload', '--host', '127.0.0.1', '--port', '4001'],
+  [
+    '-m',
+    'uvicorn',
+    'app.main:app',
+    '--reload',
+    // Watch only application code: watching .venv makes pip installs reload/stall the API.
+    '--reload-dir',
+    'app',
+    '--host',
+    '127.0.0.1',
+    '--port',
+    '4001',
+  ],
   { cwd: apiDir, stdio: 'inherit', shell: process.platform === 'win32', env: apiProcessEnv() },
 );
 

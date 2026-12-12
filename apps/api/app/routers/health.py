@@ -1,4 +1,9 @@
+import os
+
 from fastapi import APIRouter
+from sqlalchemy import create_engine, text
+
+from app.config import settings
 
 router = APIRouter(tags=["health"])
 
@@ -14,6 +19,31 @@ def root():
     }
 
 
+def _database_status() -> str:
+    """Best-effort Postgres check with a short timeout so /health stays responsive."""
+    engine = create_engine(
+        settings.database_url,
+        pool_pre_ping=True,
+        connect_args={"connect_timeout": 2},
+    )
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        return "ok"
+    except Exception:
+        return "unavailable"
+    finally:
+        engine.dispose()
+
+
 @router.get("/health")
 def health():
-    return {"status": "ok"}
+    jwt_secret = (
+        settings.claimguard_jwt_secret or os.environ.get("CLAIMGUARD_JWT_SECRET") or ""
+    ).strip()
+    return {
+        "status": "ok",
+        "jwt_configured": bool(jwt_secret),
+        "reviewer_keys_configured": bool(settings.reviewer_keys.strip()),
+        "database": _database_status(),
+    }
