@@ -45,3 +45,10 @@ _vendor/
 outputs/
 
 data/audit/
+
+# Runtime policy edit history (created by the payer-rule editor)
+data/payer-rules/policy_history.jsonl
+
+# Personal tool files
+.claude/
+Claude outputs/

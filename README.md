@@ -6,7 +6,9 @@ The system ingests **synthetic** claim packages, normalizes them to a teaching e
 
 **Stack:** FastAPI (`apps/api`), Next.js (`apps/web`), shared types (`packages/shared-types`), PostgreSQL with pgvector for dashboard and AI storage.
 
-Further reading: [PROJECT_REFERENCE.md](PROJECT_REFERENCE.md) | [Challenge brief](docs/challenge/CSTAM_VELODOC_BRIEF.md) | [Jury demo walkthrough](docs/SHOWCASE.md)
+**New here? Read the [complete project guide](docs/PROJECT_GUIDE.md)** and the [repository structure](docs/FOLDER_STRUCTURE.md).
+
+Further reading: [PROJECT_REFERENCE.md](PROJECT_REFERENCE.md) | [Challenge brief](docs/challenge/CSTAM_VELODOC_BRIEF.md) | [Jury demo walkthrough](docs/SHOWCASE.md) | [Demo assets](demo-assets/)
 
 ---
 
@@ -19,6 +21,7 @@ Further reading: [PROJECT_REFERENCE.md](PROJECT_REFERENCE.md) | [Challenge brief
 | Payer rules | http://localhost:4000/policies | Edit policies: impact preview, versions, restore (admin key to save) |
 | Benchmark metrics | http://localhost:4000/evaluation | Phase 2 splits (F1, latency, per-rule stats) |
 | AI findings (demo) | http://localhost:4000/findings | JWT login, seeded findings, **Run AI explain** (Ollama) |
+| Privacy & security | http://localhost:4000/security | Auth modes, upload limits, clinical guards (generated from the threat model) |
 | Architecture docs | http://localhost:4000/guides | Links to markdown documentation |
 
 The browser calls the API through **`/api`** (Next.js proxy to port **4001**). Do not point `NEXT_PUBLIC_API_URL` at the wrong port; leave it unset in `apps/web/.env.local` when possible.
@@ -27,9 +30,9 @@ The browser calls the API through **`/api`** (Next.js proxy to port **4001**). D
 
 ## Prerequisites
 
-- Node.js 18+ and npm 10+
+- Node.js 20.9+ and npm 10+ (Next.js 16 requirement)
 - Python 3.11+
-- Docker or Podman (PostgreSQL; required for `/findings`, JWT login, and seed data)
+- Docker Desktop (or Podman), started before the PostgreSQL step
 - Optional: [Ollama](https://ollama.com) for live LLM explanations
 
 **Ports:** web **4000**, API **4001**, Postgres **5433** (see `docker-compose.yml`).
@@ -69,9 +72,11 @@ pip install -r requirements.txt
 
 Edit **`apps/api/.env`**: set **`CLAIMGUARD_JWT_SECRET`** to at least **32 characters**. Defaults for local dev are in `.env.example` (`API_KEY`, `REVIEWER_KEYS`, `DATABASE_URL`, `OLLAMA_*`).
 
+If `python` is not on PATH on Windows, create the virtualenv with `py -3 -m venv .venv`; the dev scripts call `apps/api/.venv/Scripts/python.exe` directly.
+
 ### 2. PostgreSQL (dashboard + demo user)
 
-From the repo root:
+Start Docker Desktop, then from the repo root:
 
 ```bash
 docker compose up -d
@@ -86,7 +91,7 @@ python scripts/seed.py
 cd ../..
 ```
 
-Seed creates demo findings and user **`demo`** / **`claimguard-demo!`** (analyst). Check **`http://127.0.0.1:4001/health`**: `jwt_configured` should be `true` when the secret is loaded.
+Seed creates demo findings and user **`demo`** / **`claimguard-demo!`** (analyst). Check **`http://127.0.0.1:4001/health`**: `jwt_configured` should be `true` when the secret is loaded, and `database` should be `"ok"` when Postgres is reachable.
 
 **Note:** Ingest and validation (**R001-R015**) work **without** Postgres. Postgres is required for `/findings`, JWT sign-in, and stored AI analysis.
 
@@ -94,13 +99,9 @@ Seed creates demo findings and user **`demo`** / **`claimguard-demo!`** (analyst
 
 ### 3. Web environment
 
-```bash
-copy apps\web\.env.example apps\web\.env.local
-```
+`npm run dev` creates **`apps/web/.env.local`** from **`.env.example`** automatically when it is missing. If it already exists, nothing is overwritten.
 
-(on macOS/Linux: `cp apps/web/.env.example apps/web/.env.local`)
-
-Set **`NEXT_PUBLIC_REVIEWER_API_KEY=reviewer-dev-key`** so HITL override buttons work (must match **`REVIEWER_KEYS`** on the API).
+To record a review decision, type a reviewer key in the review panel (local default: **`reviewer-dev-key`**, from **`REVIEWER_KEYS`** in `apps/api/.env`). It is kept for that browser tab only and is never part of the website's code.
 
 ### 4. Start development
 
@@ -255,13 +256,22 @@ python -m pytest tests/ -q
 ## Repository layout
 
 ```
-apps/api/          FastAPI: ingest, rule engine, validation, audit, JWT, analysis
-apps/web/          Next.js: validate flow, audit, benchmark, findings, guides
-packages/shared-types/
-data/              synthetic claims, payer rules, evaluation splits
-docs/              challenge brief, showcase, evaluation, security
-outputs/           local audit log (gitignored)
+.github/workflows/     automatic checks on every pull request
+apps/api/              FastAPI backend
+  app/routers/           API addresses
+  app/services/          ingest, validation, review, policies, documents
+  app/infrastructure/    rule engine (R001-R015), parsers, PDF/OCR, audit log
+  tests/                 automatic tests
+apps/web/              Next.js website: app/ (pages), components/, lib/ (API calls)
+packages/shared-types/ shared TypeScript types
+data/                  payer rules, evaluation claims, sample documents (synthetic)
+demo-assets/           claims and documents for the demo
+docs/                  project guide, demo script, evaluation, security
+scripts/               start the project, build test data
+outputs/               local audit log (gitignored)
 ```
+
+Every folder is explained in [docs/FOLDER_STRUCTURE.md](docs/FOLDER_STRUCTURE.md).
 
 Do not commit **`apps/api/.env`**, **`apps/web/.env.local`**, **`outputs/`**, or real patient data.
 
