@@ -8,6 +8,8 @@ const targets = [
   join(root, '.turbo'),
   join(root, 'packages', 'shared-types', '.turbo'),
   join(root, 'apps', 'web', '.next', 'cache'),
+  // Next 16 dev server: a stale Turbopack cache here can make one page reload forever
+  join(root, 'apps', 'web', '.next', 'dev'),
 ];
 
 for (const path of targets) {

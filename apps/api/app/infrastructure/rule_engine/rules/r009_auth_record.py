@@ -51,11 +51,14 @@ def evaluate(ctx):
             continue
         a = auths[j]
         reasons, unable_here, status_bad = [], False, False
-        if a.get("patient_id") != raw.get("patient_id"):
+        # null = not supplied, so nothing to compare; only a known, different value is a mismatch.
+        detail_missing = any(v is None for v in (
+            a.get("patient_id"), raw.get("patient_id"), a.get("service_code"), a.get("status")))
+        if None not in (a.get("patient_id"), raw.get("patient_id")) and a["patient_id"] != raw["patient_id"]:
             reasons.append("Authorization patient mismatch")
-        if a.get("service_code") != ln.get("service_code"):
+        if a.get("service_code") is not None and a["service_code"] != ln.get("service_code"):
             reasons.append("Authorization service mismatch")
-        if a.get("status") != "approved":
+        if a.get("status") is not None and a["status"] != "approved":
             reasons.append("Authorization status mismatch")
             status_bad = True
         sd = parse_iso_date(ln.get("service_date"))
@@ -80,6 +83,8 @@ def evaluate(ctx):
         if reasons:
             fail_reasons += reasons
             fail_lines.append(ctx.line_id(i))
+        elif detail_missing:
+            unable_reasons.append("Authorization details not supplied")
         elif unable_here:
             unable_reasons.append("Authorization date input missing")
 

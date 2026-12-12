@@ -32,7 +32,7 @@ def list_benchmarks():
 
 @router.get("/report/summary")
 def evaluation_report_summary(
-    split: str = Query("validation", description="Challenge hold-out: validation (50 claims)"),
+    split: str = Query("adversarial", description="adversarial (rulebook edge cases), development, or validation (a subset of development)"),
 ):
     path = _REPO_ROOT / "docs" / "evaluation" / "EVALUATION_REPORT.md"
     summary = {"split": split, "report_path": "docs/evaluation/EVALUATION_REPORT.md"}

@@ -57,14 +57,17 @@ class Claim(_Base):
     schema_version: str
     claim_id: str
     invoice_number: Optional[str] = None
-    patient_id: str
+    # The transport contract guarantees these KEYS are present; their values may be null.
+    # A null value is a known absence that the rules report (UNABLE_TO_ASSESS), not a reason to
+    # reject the whole claim and lose the other 14 findings. `Optional[...]` with no default = key required.
+    patient_id: Optional[str]
     member_id: Optional[str] = None
-    provider_id: str
-    payer_id: str
-    policy_id: str
+    provider_id: Optional[str]
+    payer_id: Optional[str]
+    policy_id: Optional[str]
     diagnosis_code: Optional[str] = None
-    submission_date: str
-    currency: str
+    submission_date: Optional[str]
+    currency: Optional[str]
     total_amount: Optional[Number] = None
     coverage: Coverage
     lines: list[Line]

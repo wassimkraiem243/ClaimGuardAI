@@ -6,7 +6,8 @@
     "dev": "cross-env PORT=4000 next dev --port 4000 --hostname 127.0.0.1",
     "build": "next build",
     "start": "cross-env PORT=4000 next start --port 4000 --hostname 127.0.0.1",
-    "lint": "eslint"
+    "lint": "cross-env NODE_PATH=node_modules eslint",
+    "check-types": "next typegen && tsc --noEmit"
   },
   "dependencies": {
     "next": "16.2.10",

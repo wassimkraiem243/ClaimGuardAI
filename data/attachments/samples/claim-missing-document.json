@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "claim_id": "CG-610536BBB38B",
+  "invoice_number": "INV-CG-610536BBB38B",
+  "patient_id": "PAT-6DD7B2CA74",
+  "member_id": "MEM-6DD7B2CA74",
+  "provider_id": "EDU-PROV-01",
+  "payer_id": "EDU-PAYER",
+  "policy_id": "EDU-BASIC",
+  "diagnosis_code": "DX-EDU-01",
+  "submission_date": "2026-03-26",
+  "currency": "SAR",
+  "total_amount": 400,
+  "coverage": {
+    "coverage_id": "COV-CG-610536BBB38B",
+    "status": "active",
+    "beneficiary_patient_id": "PAT-6DD7B2CA74",
+    "member_id": "MEM-6DD7B2CA74",
+    "start_date": "2026-01-01",
+    "end_date": "2026-12-31"
+  },
+  "lines": [
+    {
+      "line_id": "L1",
+      "service_code": "SVC-DENTAL",
+      "service_date": "2026-03-21",
+      "modifier": null,
+      "quantity": 1,
+      "unit_price": 400,
+      "net_amount": 400,
+      "authorization_id": null
+    }
+  ],
+  "authorizations": [],
+  "attachments": [],
+  "notes": "Synthetic claim. No real patient or payer information."
+}

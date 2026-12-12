@@ -51,7 +51,8 @@ def evaluate_split(name, store):
         conf[(k[1], g["status"], ps)] += 1
         if g["status"] != ps:
             claim_ok[k[0]] = False
-        elif [(e["path"], e["value"]) for e in g["evidence"]] != [(e["path"], e["value"]) for e in p["evidence"]]:
+        elif "evidence" in g and [(e["path"], e["value"]) for e in g["evidence"]] != [(e["path"], e["value"]) for e in p["evidence"]]:
+            # Splits without evidence labels (e.g. `adversarial`) are scored on status only.
             ev_bad[k[1]] += 1
     def counts(rs):
         tp = sum(v for (r, g, p), v in conf.items() if r in rs and g == "FAIL" and p == "FAIL")
@@ -68,6 +69,15 @@ def evaluate_split(name, store):
                            false_alarm_rate=fp / neg if neg else None, evidence_mismatch=ev_bad[r])
         f1s.append(0.0 if F is None else F)   # undefined F1 counted as 0 in the macro average (conservative)
     tp, fp, fn, neg = counts(set(rules)); P, R, F = prf(tp, fp, fn)
+    by_tag, disagreements = defaultdict(lambda: [0, 0]), []
+    for k, g in gold.items():
+        ps = pred[k]["status"] if k in pred else "MISSING"
+        if g.get("targeted"):
+            for t in g.get("tags", []):
+                by_tag[t][0] += g["status"] == ps
+                by_tag[t][1] += 1
+        if g["status"] != ps:
+            disagreements.append(dict(claim_id=k[0], rule_id=k[1], expected=g["status"], predicted=ps))
     lat.sort()
     abst = lambda f: sum(v for (r, g, p), v in conf.items() if f(g, p))
     return dict(
@@ -80,6 +90,8 @@ def evaluate_split(name, store):
         claim_exact_match=sum(claim_ok[c["claim_id"]] for c in claims),
         latency_ms=dict(p50=lat[len(lat) // 2], p95=lat[int(len(lat) * .95)], max=lat[-1]),
         per_rule=per_rule,
+        targeted_accuracy_by_tag={t: dict(correct=c, total=n) for t, (c, n) in sorted(by_tag.items())},
+        disagreements=disagreements,
         confusion=sorted(
             ({"expected": g, "predicted": p, "count": sum(c for (_, gg, pp), c in conf.items() if gg == g and pp == p)}
              for g in STATUSES for p in STATUSES + ["MISSING"] if any(gg == g and pp == p for (_, gg, pp) in conf)),
@@ -101,11 +113,15 @@ def md(results, commit, tag, fp_):
          "- Command: `cd apps/api && python scripts/make_eval_report.py`",
          "- Rulebook: fictional teaching rulebook v1.0.0 (04_Rulebook); metrics follow 07_Evaluation_and_Acceptance.", ""]
     L += ["## 2. Data discipline (declaration)", "",
-          "- Development split: used to build and tune the rule engine. **Perfect scores on it are expected and are not evidence of generalisation.**",
-          "- A commit was frozen (tag `phase2-freeze`) before any validation run.",
-          "- Validation / stress splits: reported below only if their labelled files were available in `data/evaluation/`. "
-          "If validation labels influence any later change, that change must be listed in section 6.",
-          "- Held-out inputs/labels were never available to the team.", ""]
+          "- `development` (400 claims): used to build and tune the rule engine. **Perfect scores on it are expected and are not evidence of generalisation.**",
+          "- `validation` (50 claims): an evenly spaced **subset of `development`**, not held out. It is a smoke test of the pipeline, "
+          "not a generalisation measurement, and is reported only for continuity with earlier versions.",
+          "- `adversarial` (built by `scripts/build_adversarial_split.py`): boundary and edge-case claims targeting traps named in the rulebook "
+          "(inclusive limits, ROUND_HALF_UP, null vs empty, case-sensitive IDs, aggregate authorization quantity, untrusted attachment text, "
+          "missing policy). **Labels are hand-derived from `data/payer-rules/rules.json`; the builder does not import the engine.** "
+          "This is the split that tests whether the engine follows the specification beyond the data it was tuned on.",
+          "- Every engine or label change caused by the adversarial split is listed in section 6.",
+          "- The challenge's held-out inputs/labels were never available to the team.", ""]
     L += ["## 3. Summary", "", "| Split | Claims | Pairs | Macro F1 | Issue P | Issue R | Issue F1 | False-alarm | Status acc. | Claim exact | p50 / p95 ms |",
           "|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in results:
@@ -126,9 +142,26 @@ def md(results, commit, tag, fp_):
         L += ["", "Confusion (expected → predicted):", "", "| Expected | Predicted | Count |", "|---|---|---|"]
         L += [f"| {c['expected']} | {c['predicted']} | {c['count']} |" for c in r["confusion"]]
         L.append("")
+        if r["targeted_accuracy_by_tag"]:
+            L += ["Accuracy on the pairs each case was designed to test (`targeted`), by case tag:", "",
+                  "| Tag | Correct / targeted pairs |", "|---|---|"]
+            L += [f"| {t} | {v['correct']}/{v['total']} |" for t, v in r["targeted_accuracy_by_tag"].items()]
+            L += ["", "`ambiguity` cases follow the literal rulebook reading; a disagreement there is a policy question, not necessarily a bug.", ""]
+            if r["disagreements"]:
+                L += ["Remaining disagreements:", "", "| Claim | Rule | Expected | Predicted |", "|---|---|---|---|"]
+                L += [f"| {d['claim_id']} | {d['rule_id']} | {d['expected']} | {d['predicted']} |" for d in r["disagreements"]]
+            else:
+                L.append("Remaining disagreements: none.")
+            L.append("")
     L += ["## 5. Latency", "", "Measured in-process per claim (15 rules), single thread, on the author's machine; "
           "excludes HTTP, database and audit-log I/O. Treat as an order of magnitude.", ""]
-    L += ["## 6. Limitations (to keep honest)", "",
+    L += ["## 6. Changes caused by the adversarial split", "",
+          "First run of the engine against the hand-labelled adversarial split (63 cases, 945 pairs): **2 claims were rejected outright (30 pairs with no prediction) and 1 of the remaining 915 pairs disagreed, so 914/945 pairs agreed.** Adjudication against the rulebook:", "",
+          "| Finding | Rulebook says | Verdict | Action |", "|---|---|---|---|",
+          "| A claim with `provider_id: null` or `currency: null` was rejected as a transport-contract violation, so **all 15 findings were lost** | R005: *missing provider is UNABLE_TO_ASSESS*; R015: *missing currency leaves UNABLE_TO_ASSESS*; R001: the contract supplies all *keys* | **Engine bug** (the rules' UNABLE_TO_ASSESS branch was unreachable) | Contract now requires these keys but accepts null values. Same class checked for `patient_id`, `policy_id`, `submission_date` (3 cases added, labelled before running). Missing keys are still rejected. The `/v1/validate` response model (`RunMetadata.policy_id`) had the same assumption and would have returned HTTP 500 for a null `policy_id`; also fixed. Regression tests in `tests/test_rules_edge_cases.py`. |",
+          "| Empty `service_code`: engine gave R010 UNABLE_TO_ASSESS, label said NOT_APPLICABLE | R010: *unknown service ... leaves UNABLE_TO_ASSESS* | **Label error** | Label corrected and noted in the case description. |",
+          "", "After these changes: 66 cases, 990 pairs. Results above.", ""]
+    L += ["## 7. Limitations (to keep honest)", "",
           "- Synthetic, rule-based benchmark: high accuracy here says nothing about real payer data or clinical correctness.",
           "- Evidence checks compare JSON pointer + observed value; they do not prove semantic relevance.",
           "- Ambiguous inputs follow the rulebook literally (no trimming, case-sensitive IDs): e.g. a whitespace-only authorization id counts as present (R008); "

@@ -98,8 +98,8 @@ export default function AuditPage() {
         </div>
         {decisions.length === 0 ? (
           <p className="mt-4 text-sm text-text-muted">
-            No overrides yet. On <strong>Validate claim</strong>, submit a reviewer action (set{' '}
-            <code className="font-mono text-xs">NEXT_PUBLIC_REVIEWER_API_KEY</code> in web env).
+            No overrides yet. On <strong>Validate claim</strong>, enter your reviewer key
+            and submit an action.
           </p>
         ) : (
           <ul className="mt-4 max-h-64 space-y-2 overflow-auto text-sm scrollbar-subtle">

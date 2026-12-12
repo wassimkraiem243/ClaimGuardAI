@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import os
 import re
 import subprocess
@@ -86,7 +87,24 @@ def _apply_sql_migrations(engine) -> None:
             conn.execute(text(f"INSERT INTO {TRACKER} (name) VALUES (:n)"), {"n": name})
 
 
+def _alembic_installed() -> bool:
+    # The local alembic/ folder is a template directory, not the package. When the
+    # package is missing, "python -m alembic" fails with a confusing "__main__" error.
+    try:
+        return importlib.util.find_spec("alembic.config") is not None
+    except (ImportError, ValueError):
+        return False
+
+
 def _run_alembic(database_url: str) -> None:
+    if not _alembic_installed():
+        raise SystemExit(
+            "Alembic is not installed in the API virtualenv, so the ClaimGuard tables "
+            "cannot be migrated.\n"
+            "Install the API dependencies, then re-run this script:\n"
+            "  Windows:     .venv\\Scripts\\pip install -r requirements.txt\n"
+            "  macOS/Linux: .venv/bin/pip install -r requirements.txt"
+        )
     env = os.environ.copy()
     env["CLAIMGUARD_DATABASE_URL"] = database_url
     print("Running alembic upgrade head...")

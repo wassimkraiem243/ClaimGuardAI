@@ -1,12 +1,17 @@
 """Prompt / response guards: block obvious clinical-advice patterns in LLM output."""
 import re
 
-_CLINICAL_PATTERNS = (
+# A tuple, not a generator: a generator is empty after its first use and the filter would then accept everything.
+_CLINICAL_PATTERNS = tuple(
     re.compile(p, re.I)
     for p in (
-        r"\b(take|stop|start|increase|decrease)\s+(the\s+)?(medication|medicine|dose|dosage)\b",
-        r"\b(you should|patient should)\s+(take|use|avoid)\b",
-        r"\b(diagnos(e|is)|prescrib(e|ed|ing))\b",
+        r"\b(take|stop|start|increase|decrease)\s+((the|this|your|their|his|her)\s+)?(medication|medicine|dose|dosage)\b",
+        r"\btake\s+\d+(\.\d+)?\s*(mg|ml|mcg|g|tablets?|pills?)\b",
+        r"\bpatient should\s+(take|use|avoid|stop|start)\b",
+        r"\bprescrib(e|ed|ing)\b",
+        # Claims talk about "the diagnosis code" all the time: only making a diagnosis is clinical.
+        r"\bdiagnosed with\b|\bdiagnose\s+(the|this|a)\s+patient\b",
+        r"\b(suggests?|indicates?|confirms?|likely|probable|possible)\s+(a\s+|the\s+)?diagnosis of\b",
         r"\b(chemotherapy|radiation therapy|surgical intervention)\b",
     )
 )

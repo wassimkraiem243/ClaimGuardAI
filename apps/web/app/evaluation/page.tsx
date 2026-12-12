@@ -14,7 +14,7 @@ export default function EvaluationPage() {
 
   useEffect(() => {
     Promise.all([
-      fetchBenchmarkSplit('validation'),
+      fetchBenchmarkSplit('adversarial'),
       fetchBenchmarkSplit('development'),
     ])
       .then(([v, d]) => {
@@ -28,7 +28,7 @@ export default function EvaluationPage() {
     <main className="mx-auto max-w-5xl space-y-6">
       <PageHeader
         title="Detection quality (Phase 2)"
-        description="Benchmark on the teaching validation split (50 claims, 750 claim–rule pairs). Full report: docs/evaluation/EVALUATION_REPORT.md"
+        description="Edge-case claims labelled by hand from the rulebook, separate from the data the engine was tuned on. Full report: docs/evaluation/EVALUATION_REPORT.md"
       />
 
       {error && (
@@ -42,16 +42,23 @@ export default function EvaluationPage() {
 
       {validation && (
         <Card>
-          <h2 className="text-lg font-semibold text-text">Validation split (challenge hold-out)</h2>
+          <h2 className="text-lg font-semibold text-text">Adversarial split (rulebook edge cases)</h2>
           <p className="mt-1 text-sm text-text-muted">
             {validation.n_claims} claims · {validation.n_pairs} pairs · claim exact match{' '}
             {validation.claim_exact_match}/{validation.n_claims}
+          </p>
+          <p className="mt-2 text-sm text-text-muted">
+            Each claim targets one trap named in the rulebook: limits where equality passes, inclusive dates,
+            ROUND_HALF_UP, null vs empty values, case-sensitive IDs, an instruction hidden in attachment text.
+            Labels come from data/payer-rules/rules.json, not from the engine. On the first run
+            914 of 945 results matched and it exposed a real bug (a null provider or currency rejected the whole
+            claim). The scores below are after that fix, so they show rulebook conformance, not a blind test.
           </p>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
               label="Macro F1"
               value={validation.macro_f1?.toFixed(3) ?? '—'}
-              sub="Across rule categories"
+              sub="Undefined F1 counts as 0"
             />
             <StatCard
               label="Issue F1 (micro)"
@@ -98,10 +105,13 @@ export default function EvaluationPage() {
 
       {development && (
         <Card>
-          <h2 className="font-semibold text-text">Development split (tuning — not generalisation proof)</h2>
+          <h2 className="font-semibold text-text">Development split (tuning, not proof of generalisation)</h2>
           <p className="mt-2 text-sm text-text-muted">
             Macro F1 {development.macro_f1?.toFixed(3)} · false-alarm{' '}
             {development.micro.false_alarm_rate?.toFixed(3)} · {development.n_claims} claims
+          </p>
+          <p className="mt-2 text-xs text-text-faint">
+            The 50-claim “validation” set is an evenly spaced subset of these claims, so it is not reported as a hold-out.
           </p>
         </Card>
       )}

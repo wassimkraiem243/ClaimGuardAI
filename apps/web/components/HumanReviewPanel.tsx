@@ -3,13 +3,14 @@
 import { useState } from 'react';
 import { Card } from './Card';
 import {
-  reviewerKeyConfigured,
   submitReviewDecision,
   type ReviewAction,
   type ReviewQueueItem,
   type RouteReviewResponse,
   type RuleResultRow,
 } from '../lib/phase1-api';
+
+const REVIEWER_KEY_STORAGE = 'claimguard.reviewerKey';
 
 const ACTIONS: { id: ReviewAction; label: string; hint: string }[] = [
   { id: 'confirm_issue', label: 'Confirm issue', hint: 'Agree with the automated finding' },
@@ -29,6 +30,15 @@ export function HumanReviewPanel({ routing, resultsByRule, onDecisionRecorded }:
   const [reasonByRule, setReasonByRule] = useState<Record<string, string>>({});
   const [recorded, setRecorded] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
+  const [reviewerKey, setReviewerKey] = useState(() =>
+    typeof window === 'undefined' ? '' : (sessionStorage.getItem(REVIEWER_KEY_STORAGE) ?? ''),
+  );
+
+  function rememberKey(key: string) {
+    setReviewerKey(key);
+    if (key) sessionStorage.setItem(REVIEWER_KEY_STORAGE, key);
+    else sessionStorage.removeItem(REVIEWER_KEY_STORAGE);
+  }
 
   if (!routing) return null;
 
@@ -56,11 +66,20 @@ export function HumanReviewPanel({ routing, resultsByRule, onDecisionRecorded }:
         </div>
       )}
 
-      {!reviewerKeyConfigured() && (
-        <p className="mt-4 rounded-2xl bg-surface-muted px-4 py-3 text-sm text-text-muted">
-          Set <code className="font-mono text-xs">NEXT_PUBLIC_REVIEWER_API_KEY</code> to match{' '}
-          <code className="font-mono text-xs">REVIEWER_KEYS</code> on the API to submit overrides.
-        </p>
+      {queue.length > 0 && (
+        <label className="mt-4 block max-w-sm text-sm">
+          <span className="font-medium text-text">Your reviewer key</span>
+          <input
+            type="password"
+            autoComplete="off"
+            value={reviewerKey}
+            onChange={(e) => rememberKey(e.target.value.trim())}
+            className="mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          />
+          <span className="mt-1 block text-xs text-text-muted">
+            Decisions are signed with the name linked to this key. Kept for this browser tab only.
+          </span>
+        </label>
       )}
 
       {error && (
@@ -79,6 +98,7 @@ export function HumanReviewPanel({ routing, resultsByRule, onDecisionRecorded }:
               item={item}
               finding={resultsByRule.get(item.rule_id)}
               busy={busyRule === item.rule_id}
+              canDecide={reviewerKey.length > 0}
               reason={reasonByRule[item.rule_id] ?? ''}
               onReasonChange={(v) =>
                 setReasonByRule((prev) => ({ ...prev, [item.rule_id]: v }))
@@ -93,14 +113,17 @@ export function HumanReviewPanel({ routing, resultsByRule, onDecisionRecorded }:
                 setBusyRule(item.rule_id);
                 try {
                   const finding = resultsByRule.get(item.rule_id);
-                  await submitReviewDecision({
-                    claim_id: item.claim_id,
-                    rule_id: item.rule_id,
-                    action,
-                    reason,
-                    original_status: item.status,
-                    finding,
-                  });
+                  await submitReviewDecision(
+                    {
+                      claim_id: item.claim_id,
+                      rule_id: item.rule_id,
+                      action,
+                      reason,
+                      original_status: item.status,
+                      finding,
+                    },
+                    reviewerKey,
+                  );
                   setRecorded((prev) => new Set(prev).add(item.rule_id));
                   onDecisionRecorded();
                 } catch (e) {
@@ -121,6 +144,7 @@ function ReviewRow({
   item,
   finding,
   busy,
+  canDecide,
   reason,
   onReasonChange,
   onSubmit,
@@ -128,6 +152,7 @@ function ReviewRow({
   item: ReviewQueueItem;
   finding?: RuleResultRow;
   busy: boolean;
+  canDecide: boolean;
   reason: string;
   onReasonChange: (v: string) => void;
   onSubmit: (action: ReviewAction) => void;
@@ -169,8 +194,8 @@ function ReviewRow({
           <button
             key={a.id}
             type="button"
-            disabled={busy || !reviewerKeyConfigured()}
-            title={a.hint}
+            disabled={busy || !canDecide}
+            title={canDecide ? a.hint : 'Enter your reviewer key first'}
             onClick={() => onSubmit(a.id)}
             className="rounded-xl bg-primary px-3 py-1.5 text-xs font-medium text-on-primary disabled:opacity-50"
           >

@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.0.0",
+  "claim_id": "CG-F5F2411AC3AD",
+  "invoice_number": "INV-CG-F5F2411AC3AD",
+  "patient_id": "PAT-9EC6FD5402",
+  "member_id": "MEM-9EC6FD5402",
+  "provider_id": "EDU-PROV-02",
+  "payer_id": "EDU-PAYER",
+  "policy_id": "EDU-PLUS",
+  "diagnosis_code": "DX-EDU-02",
+  "submission_date": "2026-03-15",
+  "currency": "SAR",
+  "total_amount": 1500,
+  "coverage": {
+    "coverage_id": "COV-CG-F5F2411AC3AD",
+    "status": "active",
+    "beneficiary_patient_id": "PAT-9EC6FD5402",
+    "member_id": "MEM-9EC6FD5402",
+    "start_date": "2026-01-01",
+    "end_date": "2026-12-31"
+  },
+  "lines": [
+    {
+      "line_id": "L1",
+      "service_code": "SVC-IMAGE",
+      "service_date": "2026-03-06",
+      "modifier": null,
+      "quantity": 1,
+      "unit_price": 1500,
+      "net_amount": 1500,
+      "authorization_id": "AUTH-CG-F5F2411AC3AD-1"
+    }
+  ],
+  "authorizations": [
+    {
+      "authorization_id": "AUTH-CG-F5F2411AC3AD-1",
+      "patient_id": "PAT-9EC6FD5402",
+      "service_code": "SVC-IMAGE",
+      "status": "approved",
+      "valid_from": "2026-02-24",
+      "valid_to": "2026-03-16",
+      "max_quantity": 10
+    }
+  ],
+  "attachments": [
+    {
+      "attachment_id": "DOC-CG-F5F2411AC3AD-1",
+      "type": "imaging-report",
+      "patient_id": "PAT-9EC6FD5402",
+      "service_code": "SVC-IMAGE",
+      "service_date": "2026-03-06",
+      "document_status": "draft",
+      "text": "SYNTHETIC: SVC-IMAGE completed on 2026-03-06; record for training only."
+    }
+  ],
+  "notes": "Synthetic claim. No real patient or payer information."
+}

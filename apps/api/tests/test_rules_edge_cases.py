@@ -145,3 +145,62 @@ def test_r009_quantity_aggregated_across_lines():
     assert run(c, "R009").status == "FAIL"
     c["authorizations"][0]["max_quantity"] = 2
     assert run(c, "R009").status == "PASS"
+
+# ---- nullable header fields (found by the adversarial split) ----------------
+# The transport contract guarantees KEYS, not non-null values. A null header value must be
+# reported by the owning rule as UNABLE_TO_ASSESS instead of rejecting the whole claim.
+
+@pytest.mark.parametrize("field, rules", [
+    ("provider_id", {"R005"}),
+    ("currency", {"R015"}),
+    ("patient_id", {"R004"}),
+    ("submission_date", {"R002", "R014"}),
+])
+def test_null_header_value_is_unable_to_assess_not_rejected(field, rules):
+    c = base(); c[field] = None
+    results = {r.rule_id: r for r in evaluate_claim(c, STORE)}
+    assert len(results) == 15, "a null header value must not drop the other findings"
+    for rule in rules:
+        assert results[rule].status == "UNABLE_TO_ASSESS", rule
+
+
+def test_null_policy_id_makes_policy_rules_unable_to_assess():
+    c = base(); c["policy_id"] = None
+    results = {r.rule_id: r for r in evaluate_claim(c, STORE)}
+    for rule in ("R005", "R013", "R014", "R015"):
+        assert results[rule].status == "UNABLE_TO_ASSESS", rule
+
+
+@pytest.mark.parametrize("field", ["provider_id", "currency", "patient_id", "policy_id", "submission_date"])
+def test_missing_header_key_still_violates_transport_contract(field):
+    from app.infrastructure.rule_engine.core.engine import IngestionError
+    c = base(); del c[field]
+    with pytest.raises(IngestionError):
+        evaluate_claim(c, STORE)
+
+
+def test_validate_claim_with_null_policy_id_returns_response():
+    # validate_claim is what POST /v1/validate calls; RunMetadata must accept a null policy_id.
+    from app.infrastructure.rule_engine.core.engine import validate_claim
+    c = base(); c["policy_id"] = None
+    resp = validate_claim(c, STORE)
+    assert resp.run.policy_id is None and resp.run.policy_version is None
+    assert len(resp.results) == 15
+
+
+@pytest.mark.parametrize("field", ["patient_id", "service_code", "status"])
+def test_r009_unknown_authorization_detail_is_not_a_known_mismatch(field):
+    """Rulebook R009: 'missing comparison input leaves UNABLE_TO_ASSESS'."""
+    from pathlib import Path
+    from app.infrastructure.rule_engine.core.engine import evaluate_claim
+    from app.services.rule_validation import get_policy_store
+    dev = Path(__file__).resolve().parents[3] / "data" / "evaluation" / "development" / "claims.jsonl"
+
+    def r009(claim):
+        return next(r for r in evaluate_claim(claim, get_policy_store()) if r.rule_id == "R009").status
+
+    claims = (json.loads(line) for line in dev.read_text(encoding="utf-8").splitlines())
+    claim = next(c for c in claims if c["authorizations"] and r009(c) == "PASS")
+    for auth in claim["authorizations"]:
+        auth[field] = None
+    assert r009(claim) == "UNABLE_TO_ASSESS"

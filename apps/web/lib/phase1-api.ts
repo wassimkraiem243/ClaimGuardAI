@@ -29,7 +29,6 @@ function wsApiOrigin(): string {
   return http.replace(/\/$/, '').replace(/^http/, 'ws');
 }
 const API_KEY = process.env.NEXT_PUBLIC_API_KEY ?? 'dev-local-key';
-const REVIEWER_API_KEY = process.env.NEXT_PUBLIC_REVIEWER_API_KEY ?? '';
 
 export type NormalizedClaim = {
   envelope: Record<string, unknown>;
@@ -63,7 +62,7 @@ export type ValidationResponse = {
   run: {
     run_id: string;
     input_hash: string;
-    policy_id: string;
+    policy_id: string | null;
     duration_ms: number;
   };
 };
@@ -142,8 +141,7 @@ async function readError(response: Response): Promise<string> {
   }
 }
 
-function apiHeaders(reviewer = false): HeadersInit {
-  const key = reviewer && REVIEWER_API_KEY ? REVIEWER_API_KEY : API_KEY;
+function apiHeaders(key: string = API_KEY): HeadersInit {
   return { 'x-api-key': key };
 }
 
@@ -243,27 +241,32 @@ export async function routeReview(claim: Record<string, unknown>): Promise<Route
   return response.json() as Promise<RouteReviewResponse>;
 }
 
-export async function submitReviewDecision(input: {
-  claim_id: string;
-  rule_id: string;
-  action: ReviewAction;
-  reason: string;
-  original_status: string;
-  finding?: RuleResultRow;
-}): Promise<{ recorded: boolean; audit_seq: number }> {
-  if (!REVIEWER_API_KEY) {
-    throw new Error(
-      'Reviewer key not configured. Set NEXT_PUBLIC_REVIEWER_API_KEY (matches REVIEWER_KEYS on the API).',
-    );
-  }
+/**
+ * The reviewer types their own key. It must never be a NEXT_PUBLIC_* variable: those are compiled into
+ * the JavaScript that every visitor downloads, so anyone could sign decisions as that reviewer.
+ */
+export async function submitReviewDecision(
+  input: {
+    claim_id: string;
+    rule_id: string;
+    action: ReviewAction;
+    reason: string;
+    original_status: string;
+    finding?: RuleResultRow;
+  },
+  reviewerKey: string,
+): Promise<{ recorded: boolean; audit_seq: number }> {
   const response = await fetch(`${API_BASE_URL}/v1/reviews/decisions`, {
     method: 'POST',
     headers: {
-      ...apiHeaders(true),
+      ...apiHeaders(reviewerKey),
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(input),
   });
+  if (response.status === 401) {
+    throw new Error('That reviewer key was not accepted. The decision was not recorded.');
+  }
   if (!response.ok) {
     throw new Error(`Review decision failed (${response.status}): ${await readError(response)}`);
   }
@@ -324,10 +327,6 @@ export async function fetchHumanFeedback(): Promise<
     reason: string;
     recorded_at?: string;
   }[];
-}
-
-export function reviewerKeyConfigured(): boolean {
-  return Boolean(REVIEWER_API_KEY);
 }
 
 export type BenchmarkSplit = {

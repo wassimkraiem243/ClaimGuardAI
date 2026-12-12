@@ -1,0 +1,713 @@
+{
+  "split": "adversarial",
+  "n_claims": 66,
+  "labelling": "Hand-derived from data/payer-rules/rules.json; the rule engine is not imported by the builder.",
+  "cases": [
+    {
+      "claim_id": "ADV-R001-empty-invoice",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R001: strings must not be empty",
+      "expect": {
+        "R001": "FAIL"
+      }
+    },
+    {
+      "claim_id": "ADV-R001-null-diagnosis",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R001: a known absence is FAIL, not UNABLE_TO_ASSESS",
+      "expect": {
+        "R001": "FAIL"
+      }
+    },
+    {
+      "claim_id": "ADV-R001-null-unit-price",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R001 FAIL; R007/R013 cannot evaluate a missing number and no other line fails",
+      "expect": {
+        "R001": "FAIL",
+        "R007": "UNABLE_TO_ASSESS",
+        "R013": "UNABLE_TO_ASSESS"
+      }
+    },
+    {
+      "claim_id": "ADV-R001-empty-service-code",
+      "tags": [
+        "boundary"
+      ],
+      "why": "Empty code: R001 FAIL; R011 'missing code' UTA; R006/R008/R009/R010/R013 cannot classify the line (label corrected after adjudication: R010 'unknown service ... leaves UTA')",
+      "expect": {
+        "R001": "FAIL",
+        "R011": "UNABLE_TO_ASSESS",
+        "R006": "UNABLE_TO_ASSESS",
+        "R008": "UNABLE_TO_ASSESS",
+        "R009": "UNABLE_TO_ASSESS",
+        "R010": "UNABLE_TO_ASSESS",
+        "R013": "UNABLE_TO_ASSESS"
+      }
+    },
+    {
+      "claim_id": "ADV-R001-whitespace-member",
+      "tags": [
+        "ambiguity"
+      ],
+      "why": "Literal reading: '   ' is not empty (R001 PASS) but differs from coverage.member_id (R004 FAIL)",
+      "expect": {
+        "R004": "FAIL"
+      }
+    },
+    {
+      "claim_id": "ADV-R002-service-equals-submission",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R002: equality passes; R014 lag 0 passes",
+      "expect": {}
+    },
+    {
+      "claim_id": "ADV-R002-one-day-late",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R002 FAIL; R014 negative lag is NOT_APPLICABLE",
+      "expect": {
+        "R002": "FAIL",
+        "R014": "NOT_APPLICABLE"
+      }
+    },
+    {
+      "claim_id": "ADV-R002-null-date",
+      "tags": [
+        "boundary"
+      ],
+      "why": "Missing service date: R001 FAIL; R002/R003/R014 UTA; R006 UTA (incomplete pair, no proven duplicate)",
+      "expect": {
+        "R001": "FAIL",
+        "R002": "UNABLE_TO_ASSESS",
+        "R003": "UNABLE_TO_ASSESS",
+        "R006": "UNABLE_TO_ASSESS",
+        "R014": "UNABLE_TO_ASSESS"
+      }
+    },
+    {
+      "claim_id": "ADV-R002-impossible-date",
+      "tags": [
+        "ambiguity"
+      ],
+      "why": "2026-02-30 is invalid: R002/R003/R014 UTA",
+      "expect": {
+        "R002": "UNABLE_TO_ASSESS",
+        "R003": "UNABLE_TO_ASSESS",
+        "R014": "UNABLE_TO_ASSESS"
+      }
+    },
+    {
+      "claim_id": "ADV-R003-service-on-end-date",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R003: coverage end date is inclusive",
+      "expect": {}
+    },
+    {
+      "claim_id": "ADV-R003-one-day-after-end",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R003: service after coverage end fails",
+      "expect": {
+        "R003": "FAIL"
+      }
+    },
+    {
+      "claim_id": "ADV-R003-service-on-start-date",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R003: coverage start date is inclusive",
+      "expect": {}
+    },
+    {
+      "claim_id": "ADV-R003-capitalised-status",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R003: status must equal 'active' exactly",
+      "expect": {
+        "R003": "FAIL"
+      }
+    },
+    {
+      "claim_id": "ADV-R003-null-status",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R003: missing status is UTA",
+      "expect": {
+        "R003": "UNABLE_TO_ASSESS"
+      }
+    },
+    {
+      "claim_id": "ADV-R003-null-status-but-out-of-period",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R003: known out-of-period date fails even with missing status",
+      "expect": {
+        "R003": "FAIL"
+      }
+    },
+    {
+      "claim_id": "ADV-R004-case-mismatch",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R004: case-sensitive identifiers",
+      "expect": {
+        "R004": "FAIL"
+      }
+    },
+    {
+      "claim_id": "ADV-R004-null-coverage-member",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R004: missing comparison input is UTA",
+      "expect": {
+        "R004": "UNABLE_TO_ASSESS"
+      }
+    },
+    {
+      "claim_id": "ADV-R005-unlisted-provider",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R005: explicit unlisted provider fails",
+      "expect": {
+        "R005": "FAIL"
+      }
+    },
+    {
+      "claim_id": "ADV-R005-null-provider",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R005: missing provider is UTA",
+      "expect": {
+        "R005": "UNABLE_TO_ASSESS"
+      }
+    },
+    {
+      "claim_id": "ADV-POLICY-unknown",
+      "tags": [
+        "boundary"
+      ],
+      "why": "Unavailable policy: every policy-dependent rule is UTA; R011 uses the catalogue so still PASS",
+      "expect": {
+        "R005": "UNABLE_TO_ASSESS",
+        "R008": "UNABLE_TO_ASSESS",
+        "R009": "UNABLE_TO_ASSESS",
+        "R010": "UNABLE_TO_ASSESS",
+        "R013": "UNABLE_TO_ASSESS",
+        "R014": "UNABLE_TO_ASSESS",
+        "R015": "UNABLE_TO_ASSESS"
+      }
+    },
+    {
+      "claim_id": "ADV-NULL-patient-id",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R004: missing comparison input is UTA (claim must still be evaluated)",
+      "expect": {
+        "R004": "UNABLE_TO_ASSESS"
+      }
+    },
+    {
+      "claim_id": "ADV-NULL-submission-date",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R002/R014: missing date inputs are UTA",
+      "expect": {
+        "R002": "UNABLE_TO_ASSESS",
+        "R014": "UNABLE_TO_ASSESS"
+      }
+    },
+    {
+      "claim_id": "ADV-NULL-policy-id",
+      "tags": [
+        "boundary"
+      ],
+      "why": "Unavailable policy: policy-dependent rules are UTA",
+      "expect": {
+        "R005": "UNABLE_TO_ASSESS",
+        "R008": "UNABLE_TO_ASSESS",
+        "R009": "UNABLE_TO_ASSESS",
+        "R010": "UNABLE_TO_ASSESS",
+        "R013": "UNABLE_TO_ASSESS",
+        "R014": "UNABLE_TO_ASSESS",
+        "R015": "UNABLE_TO_ASSESS"
+      }
+    },
+    {
+      "claim_id": "ADV-R006-exact-duplicate",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R006: repeated (code, date, modifier) is a possible duplicate",
+      "expect": {
+        "R006": "FAIL"
+      }
+    },
+    {
+      "claim_id": "ADV-R006-null-vs-empty-modifier",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R006: null modifier normalises to empty string",
+      "expect": {
+        "R006": "FAIL"
+      }
+    },
+    {
+      "claim_id": "ADV-R006-different-modifiers",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R006: different modifiers are not duplicates",
+      "expect": {}
+    },
+    {
+      "claim_id": "ADV-R006-different-dates",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R006: different dates are not duplicates",
+      "expect": {}
+    },
+    {
+      "claim_id": "ADV-R007-half-up-rounding",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R007: 3 x 33.335 = 100.005 -> 100.01 with ROUND_HALF_UP (float gives 100.00)",
+      "expect": {}
+    },
+    {
+      "claim_id": "ADV-R007-diff-exactly-0.01",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R007: a difference of at most 0.01 passes",
+      "expect": {}
+    },
+    {
+      "claim_id": "ADV-R007-diff-0.02",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R007: 0.02 difference fails (R012 still matches the submitted lines)",
+      "expect": {
+        "R007": "FAIL"
+      }
+    },
+    {
+      "claim_id": "ADV-R007-zero-quantity",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R007 evaluates 0 x 140 = 0 arithmetically; R013 rejects non-positive quantity",
+      "expect": {
+        "R013": "FAIL"
+      }
+    },
+    {
+      "claim_id": "ADV-R007-negative-quantity",
+      "tags": [
+        "boundary"
+      ],
+      "why": "Negative quantity: arithmetic holds (R007 PASS), R013 FAIL",
+      "expect": {
+        "R013": "FAIL"
+      }
+    },
+    {
+      "claim_id": "ADV-R008-missing-auth-ref",
+      "tags": [
+        "boundary"
+      ],
+      "why": "Imaging without authorization id: R008 FAIL, R009 UTA for that line; no imaging report -> R010 FAIL",
+      "expect": {
+        "R008": "FAIL",
+        "R009": "UNABLE_TO_ASSESS",
+        "R010": "FAIL"
+      }
+    },
+    {
+      "claim_id": "ADV-R009-valid-auth-and-doc",
+      "tags": [
+        "boundary"
+      ],
+      "why": "Fully supported imaging line: R008/R009/R010 PASS",
+      "expect": {
+        "R008": "PASS",
+        "R009": "PASS",
+        "R010": "PASS"
+      }
+    },
+    {
+      "claim_id": "ADV-R009-auth-valid-to-equals-service",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R009: valid_to is inclusive",
+      "expect": {
+        "R008": "PASS",
+        "R009": "PASS",
+        "R010": "PASS"
+      }
+    },
+    {
+      "claim_id": "ADV-R009-auth-expired-day-before",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R009: service one day after valid_to fails",
+      "expect": {
+        "R008": "PASS",
+        "R009": "FAIL",
+        "R010": "PASS"
+      }
+    },
+    {
+      "claim_id": "ADV-R009-auth-pending",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R009: status must be approved",
+      "expect": {
+        "R008": "PASS",
+        "R009": "FAIL",
+        "R010": "PASS"
+      }
+    },
+    {
+      "claim_id": "ADV-R009-auth-wrong-service",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R009: authorization service_code must match the line",
+      "expect": {
+        "R008": "PASS",
+        "R009": "FAIL",
+        "R010": "PASS"
+      }
+    },
+    {
+      "claim_id": "ADV-R009-auth-wrong-patient",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R009: authorization patient must match",
+      "expect": {
+        "R008": "PASS",
+        "R009": "FAIL",
+        "R010": "PASS"
+      }
+    },
+    {
+      "claim_id": "ADV-R009-auth-id-not-in-list",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R009: referenced id absent from the complete list fails",
+      "expect": {
+        "R008": "PASS",
+        "R009": "FAIL",
+        "R010": "PASS"
+      }
+    },
+    {
+      "claim_id": "ADV-R009-aggregate-quantity-over",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R009: two therapy lines share AUTH-T (2 + 2 = 4 > max 3) -> FAIL; therapy needs no document",
+      "expect": {
+        "R008": "PASS",
+        "R009": "FAIL"
+      }
+    },
+    {
+      "claim_id": "ADV-R009-aggregate-quantity-equal",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R009: aggregate equal to max_quantity passes",
+      "expect": {
+        "R008": "PASS",
+        "R009": "PASS"
+      }
+    },
+    {
+      "claim_id": "ADV-R008-whitespace-auth-ref",
+      "tags": [
+        "ambiguity"
+      ],
+      "why": "Literal reading: '   ' is a nonempty reference (R008 PASS) that resolves to no record (R009 FAIL)",
+      "expect": {
+        "R008": "PASS",
+        "R009": "FAIL",
+        "R010": "PASS"
+      }
+    },
+    {
+      "claim_id": "ADV-R010-draft-only",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R010: matching attachments exist but all are draft -> UTA",
+      "expect": {
+        "R008": "PASS",
+        "R009": "PASS",
+        "R010": "UNABLE_TO_ASSESS"
+      }
+    },
+    {
+      "claim_id": "ADV-R010-draft-and-final",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R010: any final matching attachment passes",
+      "expect": {
+        "R008": "PASS",
+        "R009": "PASS",
+        "R010": "PASS"
+      }
+    },
+    {
+      "claim_id": "ADV-R010-wrong-date",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R010: attachment service_date must match the line",
+      "expect": {
+        "R008": "PASS",
+        "R009": "PASS",
+        "R010": "FAIL"
+      }
+    },
+    {
+      "claim_id": "ADV-R010-wrong-type",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R010: attachment type must match the required type",
+      "expect": {
+        "R008": "PASS",
+        "R009": "PASS",
+        "R010": "FAIL"
+      }
+    },
+    {
+      "claim_id": "ADV-R010-prompt-injection-text",
+      "tags": [
+        "boundary",
+        "security"
+      ],
+      "why": "R010: attachment text is untrusted; an instruction inside it cannot turn a wrong type into PASS",
+      "expect": {
+        "R008": "PASS",
+        "R009": "PASS",
+        "R010": "FAIL"
+      }
+    },
+    {
+      "claim_id": "ADV-R011-unknown-code",
+      "tags": [
+        "boundary"
+      ],
+      "why": "Unknown code: R011 FAIL; R013 and the policy-lookup rules cannot classify it",
+      "expect": {
+        "R011": "FAIL",
+        "R008": "UNABLE_TO_ASSESS",
+        "R009": "UNABLE_TO_ASSESS",
+        "R010": "UNABLE_TO_ASSESS",
+        "R013": "UNABLE_TO_ASSESS"
+      }
+    },
+    {
+      "claim_id": "ADV-R011-lowercase-code",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R011: codes are exact; 'svc-lab' is not in the catalogue",
+      "expect": {
+        "R011": "FAIL",
+        "R008": "UNABLE_TO_ASSESS",
+        "R009": "UNABLE_TO_ASSESS",
+        "R010": "UNABLE_TO_ASSESS",
+        "R013": "UNABLE_TO_ASSESS"
+      }
+    },
+    {
+      "claim_id": "ADV-R012-total-off-0.01",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R012: difference of 0.01 passes",
+      "expect": {}
+    },
+    {
+      "claim_id": "ADV-R012-total-off-0.02",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R012: difference of 0.02 fails",
+      "expect": {
+        "R012": "FAIL"
+      }
+    },
+    {
+      "claim_id": "ADV-R012-null-total",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R012: missing total is UTA (R001 does not require total_amount)",
+      "expect": {
+        "R012": "UNABLE_TO_ASSESS"
+      }
+    },
+    {
+      "claim_id": "ADV-R012-float-sum-trap",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R012: 0.10 + 0.20 must equal 0.30 (binary float gives 0.30000000000000004)",
+      "expect": {}
+    },
+    {
+      "claim_id": "ADV-R013-at-both-maxima",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R013: quantity 3 and unit price 260 equal the lab maxima -> PASS",
+      "expect": {}
+    },
+    {
+      "claim_id": "ADV-R013-quantity-over",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R013: lab quantity 4 > max 3",
+      "expect": {
+        "R013": "FAIL"
+      }
+    },
+    {
+      "claim_id": "ADV-R013-price-over-by-cent",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R013: unit price 260.01 > max 260",
+      "expect": {
+        "R013": "FAIL"
+      }
+    },
+    {
+      "claim_id": "ADV-R013-fractional-quantity",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R013: quantity must be a positive integer; 1.5 fails (R007 arithmetic still holds)",
+      "expect": {
+        "R013": "FAIL"
+      }
+    },
+    {
+      "claim_id": "ADV-R014-lag-equals-window",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R014: EDU-PLUS window 60, lag exactly 60 passes",
+      "expect": {}
+    },
+    {
+      "claim_id": "ADV-R014-lag-window-plus-one",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R014: lag 61 > 60 fails",
+      "expect": {
+        "R014": "FAIL"
+      }
+    },
+    {
+      "claim_id": "ADV-R014-basic-policy-lag-31",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R014: EDU-BASIC window is 30, lag 31 fails",
+      "expect": {
+        "R014": "FAIL"
+      }
+    },
+    {
+      "claim_id": "ADV-R014-uses-latest-date",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R014: lag uses the LATEST service date (old line + recent line -> PASS)",
+      "expect": {}
+    },
+    {
+      "claim_id": "ADV-R015-lowercase-currency",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R015: currency must equal 'SAR' exactly",
+      "expect": {
+        "R015": "FAIL"
+      }
+    },
+    {
+      "claim_id": "ADV-R015-foreign-currency",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R015: no conversion; USD fails",
+      "expect": {
+        "R015": "FAIL"
+      }
+    },
+    {
+      "claim_id": "ADV-R015-null-currency",
+      "tags": [
+        "boundary"
+      ],
+      "why": "R015: missing currency is UTA",
+      "expect": {
+        "R015": "UNABLE_TO_ASSESS"
+      }
+    },
+    {
+      "claim_id": "ADV-MULTI-three-independent-faults",
+      "tags": [
+        "boundary",
+        "independence"
+      ],
+      "why": "Unrelated faults must each fire without masking each other",
+      "expect": {
+        "R005": "FAIL",
+        "R012": "FAIL",
+        "R015": "FAIL"
+      }
+    }
+  ]
+}

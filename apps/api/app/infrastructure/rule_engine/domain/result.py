@@ -50,7 +50,7 @@ class RunMetadata(BaseModel):
     input_hash: str
     engine_version: str
     rule_versions: dict[str, str]
-    policy_id: str
+    policy_id: Optional[str]  # null when the claim names no policy (rules then report UNABLE_TO_ASSESS)
     policy_version: Optional[str] = None
     started_at: datetime
     duration_ms: float

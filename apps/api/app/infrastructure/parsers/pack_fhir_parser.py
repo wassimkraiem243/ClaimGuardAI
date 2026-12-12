@@ -1,6 +1,7 @@
 """Teaching FHIR collection Bundle → pack claim envelope (doc 11 subset)."""
 import base64
 import json
+import re
 from typing import Any, Optional
 
 from app.domain.claim_package import IngestionRejected
@@ -11,6 +12,7 @@ from app.mappers.normalizer import norm_date, norm_text
 _LINE_AUTH_EXT = "https://claimguard.example/StructureDefinition/line-authorization-id"
 _MEMBER_ID_SYSTEM = "https://claimguard.example/ids/member"
 _INVOICE_SYSTEM = "https://claimguard.example/ids/invoice"
+_SERVICE_CODE = re.compile(r"\bSVC-[A-Z0-9]+\b")
 _DOC_STATUS = {"preliminary": "draft", "final": "final", "amended": "final", "entered-in-error": "draft"}
 
 
@@ -57,6 +59,18 @@ def _first_code(concept: dict | None) -> Optional[str]:
     if not coding:
         return None
     return norm_text(coding[0].get("code"))
+
+
+def _ref_id(ref: dict | None) -> Optional[str]:
+    """The id a reference names, kept even when it is not the claim's own patient: rules compare them."""
+    r = ref.get("reference") if isinstance(ref, dict) else None
+    return norm_text(_ref_key(r).split("/")[-1]) if isinstance(r, str) else None
+
+
+def _document_service(doc: dict) -> Optional[str]:
+    """The pack names a document's service only in its description. None unless exactly one code is there."""
+    codes = set(_SERVICE_CODE.findall(str(doc.get("description") or "")))
+    return codes.pop() if len(codes) == 1 else None
 
 
 def _org_id(org: dict) -> str:
@@ -129,18 +143,16 @@ def bundle_to_envelope(bundle: dict) -> tuple[dict[str, Any], list[str]]:
             policy_id = norm_text(cl.get("value"))
             break
     if not policy_id:
-        warnings.append("policy_id inferred from coverage.class missing; using coverage id")
-        policy_id = str(cov_res.get("id") or "")
-    if not member_id:
-        member_id = norm_text(cov_res.get("subscriberId"))
+        warnings.append("policy_id missing: coverage has no plan class")
     if not member_id:
         warnings.append("member_id missing")
 
     coverage = {
         "coverage_id": str(cov_res["id"]),
         "status": norm_text(cov_res.get("status")),
-        "beneficiary_patient_id": patient_id,
-        "member_id": member_id,
+        # As stated by the coverage itself: R004 compares these with the patient's own ids.
+        "beneficiary_patient_id": _ref_id(cov_res.get("beneficiary")),
+        "member_id": norm_text(cov_res.get("subscriberId")),
         "start_date": norm_date((cov_res.get("period") or {}).get("start")),
         "end_date": norm_date((cov_res.get("period") or {}).get("end")),
     }
@@ -173,7 +185,13 @@ def bundle_to_envelope(bundle: dict) -> tuple[dict[str, Any], list[str]]:
         warnings.append("currency missing")
 
     pre_auth = ins.get("preAuthRef")
-    default_auth = norm_text(pre_auth[0]) if isinstance(pre_auth, list) and pre_auth else None
+    claim_auths = [a for a in map(norm_text, pre_auth) if a] if isinstance(pre_auth, list) else []
+    lines_name_auth = any(ext.get("url") == _LINE_AUTH_EXT
+                          for it in claim.get("item") or [] for ext in it.get("extension") or [])
+    # A claim-level authorization covers every line only if it is the only one and no line names its own.
+    default_auth = claim_auths[0] if len(claim_auths) == 1 and not lines_name_auth else None
+    if len(claim_auths) > 1 and not lines_name_auth:
+        warnings.append("several preAuthRef values and no line says which one it uses")
 
     lines: list[dict] = []
     for it in sorted(claim.get("item") or [], key=lambda x: x.get("sequence", 0)):
@@ -185,6 +203,7 @@ def bundle_to_envelope(bundle: dict) -> tuple[dict[str, Any], list[str]]:
             if ext.get("url") == _LINE_AUTH_EXT:
                 auth_id = norm_text(ext.get("valueString"))
         svc = _first_code(it.get("productOrService"))
+        modifiers = [c for c in map(_first_code, it.get("modifier") or []) if c]
         qty = (it.get("quantity") or {}).get("value")
         unit = (it.get("unitPrice") or {}).get("value")
         net = (it.get("net") or {}).get("value")
@@ -195,7 +214,7 @@ def bundle_to_envelope(bundle: dict) -> tuple[dict[str, Any], list[str]]:
             "line_id": f"L{seq}",
             "service_code": svc,
             "service_date": norm_date(it.get("servicedDate")),
-            "modifier": None,
+            "modifier": "+".join(modifiers) or None,
             "quantity": int(qty) if isinstance(qty, float) and qty.is_integer() else qty,
             "unit_price": int(unit) if isinstance(unit, float) and unit.is_integer() else unit,
             "net_amount": int(net) if isinstance(net, float) and net.is_integer() else net,
@@ -206,17 +225,19 @@ def bundle_to_envelope(bundle: dict) -> tuple[dict[str, Any], list[str]]:
         raise _rej("Claim without items", "Claim.item", cid)
 
     authorizations: list[dict] = []
-    if default_auth:
+    for auth_id in dict.fromkeys(claim_auths + [l["authorization_id"] for l in lines if l["authorization_id"]]):
+        # The bundle gives only the number. Unknown details stay null, so R009 answers UNABLE_TO_ASSESS.
         authorizations.append({
-            "authorization_id": default_auth,
-            "patient_id": patient_id,
-            "service_code": lines[0].get("service_code"),
-            "status": "approved",
+            "authorization_id": auth_id,
+            "patient_id": None,
+            "service_code": None,
+            "status": None,
             "valid_from": None,
             "valid_to": None,
             "max_quantity": None,
         })
-        warnings.append("authorization dates/limits not in FHIR; sidecar fields set to null")
+    if authorizations:
+        warnings.append("authorization details are not in the FHIR bundle; R009 needs a person to check them")
 
     attachments: list[dict] = []
     for si in claim.get("supportingInfo") or []:
@@ -231,11 +252,14 @@ def bundle_to_envelope(bundle: dict) -> tuple[dict[str, Any], list[str]]:
         att_type = _first_code(doc.get("type")) or "document"
         ctx = doc.get("context") or {}
         period = ctx.get("period") or {}
+        doc_service = _document_service(doc)
+        if doc_service is None:
+            warnings.append(f"document {doc_id}: service not stated, so it is not matched to a line")
         attachments.append({
             "attachment_id": doc_id,
             "type": att_type,
-            "patient_id": patient_id,
-            "service_code": lines[0].get("service_code"),
+            "patient_id": _ref_id(doc.get("subject")),
+            "service_code": doc_service,
             "service_date": norm_date(period.get("start") or period.get("end")),
             "document_status": _doc_status(doc),
             "text": _attachment_text(doc),
@@ -252,7 +276,7 @@ def bundle_to_envelope(bundle: dict) -> tuple[dict[str, Any], list[str]]:
         "policy_id": policy_id,
         "diagnosis_code": diagnosis_code,
         "submission_date": created,
-        "currency": currency or "SAR",
+        "currency": currency,
         "total_amount": total_amount,
         "coverage": coverage,
         "lines": lines,
