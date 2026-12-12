@@ -1,0 +1,71 @@
+# Runs on every pull request and on main. Needs no repository secrets.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: API tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: claimguard
+          POSTGRES_PASSWORD: claimguard
+          POSTGRES_DB: claimguard
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U claimguard"
+          --health-interval 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: apps/api/requirements.txt
+      - name: Install system libraries for OCR
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1 libglib2.0-0
+      - run: pip install -r requirements.txt
+      # Fails when Postgres is unreachable, so the database tests cannot be skipped silently.
+      - name: Create database tables
+        run: python scripts/apply_migrations.py
+      - name: Run tests
+        run: python -m pytest -q -rs
+
+  web:
+    name: Website checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run check-types --workspace=web
+      - run: npm run build
+      - name: No reviewer or admin key in the code sent to visitors
+        run: |
+          if grep -rnE "NEXT_PUBLIC_[A-Z_]*(REVIEWER|ADMIN|SECRET)|(reviewer|admin)-dev-key" apps/web/.next/static; then
+            echo "A private key or its setting is in the public website bundle."
+            exit 1
+          fi
